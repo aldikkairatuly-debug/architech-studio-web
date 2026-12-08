@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architectural AI Audit | ArchiTech Studio</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --grid: rgba(30, 41, 59, 0.045);
+      --sidebar-top: #16202e;
+      --sidebar-bot: #1e293b;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #d97706;
+      --accent-dark: #b45309;
+      --gold: #fbbf24;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, var(--sidebar-top) 0%, var(--sidebar-bot) 100%);
+      color: #f8fafc;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 4px 0 20px rgba(15, 23, 42, 0.08);
+    }
+
+    .brand { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .divider { height: 1px; background: rgba(255, 255, 255, 0.12); margin: 2px 0; }
+    .side-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; margin-bottom: 6px; font-weight: 600; }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.35);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .seg-btn.active { background: #ffffff; color: #0f172a; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: #e2e8f0;
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .nav-btn.active {
+      background: rgba(217, 119, 6, 0.22);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    .user-box {
+      background: rgba(15, 23, 42, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .user-name { font-weight: 700; color: #fff; }
+    .user-role { color: #94a3b8; font-size: 12px; margin-top: 2px; }
+    .side-footer { margin-top: auto; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+
+    .main { flex: 1; padding: 24px 28px 44px; max-width: 1380px; margin: 0 auto; width: 100%; }
+
+    .hero {
+      background: linear-gradient(135deg, #16202e 0%, #243447 60%, #2d435c 100%);
+      padding: 24px 28px;
+      border-radius: 16px;
+      color: #ffffff;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(217, 119, 6, 0.22);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.25; font-weight: 700; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px; align-items: start; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+
+    select, input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+    }
+
+    .btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover:not(:disabled) { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+      color: #ffffff;
+      border: none;
+      padding: 12px 16px;
+    }
+
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      width: 100%;
+    }
+
+    .preview-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      margin-top: 8px;
+    }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .metric { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .metric .k { font-size: 11px; color: var(--muted); }
+    .metric .v { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .alert { padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; margin-top: 10px; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+    .alert-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    .report-box { white-space: pre-wrap; line-height: 1.6; font-size: 14.5px; color: #1e293b; }
+    .actions-row { display: flex; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+    .quick-btn { text-align: left; justify-content: flex-start; font-size: 12.5px; padding: 9px 12px; }
+
+    .chat-list { display: flex; flex-direction: column; gap: 12px; margin: 14px 0; }
+    .msg { border-radius: 14px; padding: 13px 16px; border: 1px solid var(--border); background: #fff; }
+    .msg.user { background: #fffbeb; border-color: #fde68a; }
+    .msg-head { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .msg-body { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+    .chat-form { display: flex; gap: 10px; margin-top: 10px; }
+    .chat-form input { flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+
+    .auth-wrap { max-width: 520px; margin: 0 auto; }
+    .tabs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .quick-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">🏛️ ArchiTech Studio</div>
+
+      <div>
+        <div class="side-label">Язык / Тіл</div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" id="langRu" onclick="setLang('ru')">Русский</button>
+          <button type="button" class="seg-btn" id="langKz" onclick="setLang('kz')">Қазақша</button>
+        </div>
+      </div>
+
+      <div id="sideAuthed" class="hidden">
+        <div class="divider"></div>
+        <div class="user-box" style="margin:12px 0;">
+          <div class="user-name" id="sideUserName">—</div>
+          <div class="user-role" id="sideUserRole">—</div>
+        </div>
+
+        <div class="side-label" id="navTitle">Разделы платформы</div>
+        <div class="nav-list">
+          <button type="button" class="nav-btn active" id="nav0" onclick="setPage(0)">🏛️ Экспресс-аудит планировки</button>
+          <button type="button" class="nav-btn" id="nav1" onclick="setPage(1)">💬 ИИ-ассистент архитектора</button>
+          <button type="button" class="nav-btn" id="nav2" onclick="setPage(2)">📐 Шпаргалка норм ҚНжЕ / ҚР ЕЖ</button>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-ghost-dark" id="logoutBtn" onclick="logout()">🚪 Выйти</button>
+        </div>
+      </div>
+
+      <div class="side-footer">
+        <strong>Команда:</strong> ArchiTech (АЖиОЗ 25-14)<br />
+        Модель: <code>gemini-3.8-flash</code>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <div class="hero-badge" id="heroBadge">ARCHITECTURAL AI STUDIO • СНиП / ҚНжЕ / ҚР ЕЖ</div>
+        <h1 id="heroTitle">Интеллектуальный экспресс-аудит планировок</h1>
+        <p id="heroSubtitle">Загрузите фото эскиза или плана, получите структурированный аудит и обсудите правки с ИИ-ассистентом.</p>
+      </div>
+
+      <section id="authSection" class="auth-wrap">
+        <div class="card">
+          <div class="tabs-row">
+            <button type="button" class="btn" id="tabLoginBtn" onclick="switchAuthTab('login')">🔑 Вход</button>
+            <button type="button" class="btn" id="tabRegBtn" onclick="switchAuthTab('reg')">📝 Регистрация</button>
+          </div>
+
+          <div id="loginPanel">
+            <div class="field">
+              <label id="loginUserLbl">Логин</label>
+              <input type="text" id="loginUser" value="student" />
+            </div>
+            <div class="field">
+              <label id="loginPassLbl">Пароль</label>
+              <input type="password" id="loginPass" value="arch2026" />
+            </div>
+            <button type="button" class="btn btn-primary" id="loginSubmitBtn" onclick="doLogin()">Войти</button>
+            <div class="alert alert-info" style="margin-top:12px;">
+              <strong>Демо:</strong> <code>student</code> / <code>arch2026</code> · <code>architech</code> / <code>admin2026</code>
+            </div>
+          </div>
+
+          <div id="regPanel" class="hidden">
+            <div class="field">
+              <label id="regNameLbl">Имя или группа</label>
+              <input type="text" id="regName" placeholder="АЖиОЗ 25-14" />
+            </div>
+            <div class="field">
+              <label id="regUserLbl">Логин</label>
+              <input type="text" id="regUser" placeholder="user2026" />
+            </div>
+            <div class="field">
+              <label id="regPassLbl">Пароль</label>
+              <input type="password" id="regPass" placeholder="••••••" />
+            </div>
+            <button type="button" class="btn btn-primary" id="regSubmitBtn" onclick="doRegister()">Создать аккаунт</button>
+          </div>
+
+          <div id="authMsg"></div>
+          <div class="divider" style="background:#e2e8f0; margin:16px 0;"></div>
+          <button type="button" class="btn" style="width:100%;" id="guestBtn" onclick="loginGuest()">👤 Войти как гость (без регистрации)</button>
+        </div>
+      </section>
+
+      <section id="page0" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2 id="step1Title">1. Исходные данные чертежа</h2>
+
+            <div class="field">
+              <label id="objLabel">Тип объекта / помещения:</label>
+              <select id="objSelect" onchange="syncAuditButton()"></select>
+            </div>
+
+            <div class="field">
+              <label id="focusLabel">Фокус проверки:</label>
+              <select id="focusSelect" onchange="syncAuditButton()"></select>
+            </div>
+
+            <div class="field">
+              <label id="uploadLabel">Выберите изображение плана или эскиза (PNG, JPG, JPEG)</label>
+              <input type="file" id="planFileInput" accept="image/png,image/jpeg,image/jpg" onchange="handlePlanFile(event)" />
+            </div>
+
+            <img id="planPreview" class="preview-img hidden" alt="План" />
+            <div id="planMetrics" class="metrics hidden"></div>
+            <div id="planWarnings"></div>
+
+            <div style="margin-top:14px;">
+              <button type="button" class="btn btn-primary" id="auditBtn" onclick="runAudit()" disabled>🚀 Запустить анализ планировки</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="step2Title">2. Экспертное заключение ИИ</h2>
+            <div id="auditStatus"></div>
+            <div id="auditEmpty" class="alert alert-info">Загрузите изображение планировки слева, чтобы начать аудит.</div>
+            <div id="auditResultWrap" class="hidden">
+              <div id="auditReportText" class="report-box"></div>
+              <div class="actions-row">
+                <button type="button" class="btn" id="dlTxtBtn" onclick="downloadReport('txt')">📥 Скачать (.txt)</button>
+                <button type="button" class="btn" id="dlMdBtn" onclick="downloadReport('md')">📄 Скачать (.md)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page1" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h2 id="chatCardTitle" style="margin-bottom:4px;">ИИ-ассистент архитектора</h2>
+              <div id="chatContextNote" style="font-size:13px; color:#64748b;">План пока не загружен — можно общаться в чате или прикрепить фото ниже.</div>
+            </div>
+            <button type="button" class="btn" id="clearChatBtn" onclick="clearChat()">🗑️ Очистить чат</button>
+          </div>
+
+          <div style="margin-top:12px; display:flex; gap:16px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:13px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="usePlanInChat" />
+              <span id="usePlanLbl">Прикреплять текущий чертёж к вопросу</span>
+            </label>
+            <label style="font-size:13px; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <span id="attachChatLbl">Прикрепить фото:</span>
+              <input type="file" id="chatFileInput" accept="image/png,image/jpeg,image/jpg" onchange="handleChatFile(event)" />
+            </label>
+          </div>
+          <div id="chatAttachPreview" style="margin-top:8px;"></div>
+
+          <div style="margin-top:12px; font-size:12.5px; color:#64748b;" id="quickLbl">Быстрые вопросы:</div>
+          <div class="quick-grid" id="quickGrid"></div>
+
+          <div class="chat-list" id="chatList"></div>
+          <div id="chatError"></div>
+
+          <form class="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chatInput" placeholder="Напишите вопрос ИИ-ассистенту..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary" style="width:auto; padding:10px 20px;" id="sendChatBtn">➤</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="page2" class="hidden">
+        <div class="card" id="normsCard"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const I18N = {
+      ru: {
+        badge: "ARCHITECTURAL AI STUDIO • СНиП / ҚНжЕ / ҚР ЕЖ",
+        title: "Интеллектуальный экспресс-аудит планировок",
+        subtitle: "Загрузите фото эскиза или плана, получите структурированный аудит и обсудите правки с ИИ-ассистентом.",
+        navTitle: "Разделы платформы",
+        pages: ["🏛️ Экспресс-аудит планировки", "💬 ИИ-ассистент архитектора", "📐 Шпаргалка норм ҚНжЕ / ҚР ЕЖ"],
+        logout: "🚪 Выйти",
+        tabLogin: "🔑 Вход",
+        tabReg: "📝 Регистрация",
+        loginUser: "Логин",
+        loginPass: "Пароль",
+        loginBtn: "Войти",
+        regName: "Имя или группа",
+        regUser: "Логин",
+        regPass: "Пароль",
+        regBtn: "Создать аккаунт",
+        guestBtn: "👤 Войти как гость (без регистрации)",
+        step1: "1. Исходные данные чертежа",
+        objLabel: "Тип объекта / помещения:",
+        objTypes: ["Квартира / жилая комната", "Частный / индивидуальный жилой дом", "Общественное / учебное пространство", "Офис / коммерческое помещение"],
+        focusLabel: "Фокус проверки:",
+        focusOptions: ["Комплексный аудит (эргономика + нормы + зонирование)", "Проходы, двери и доступность передвижения", "Мокрые зоны, кухня и инженерная логика", "Свет, инсоляция и функциональное зонирование"],
+        uploadLabel: "Выберите изображение плана или эскиза (PNG, JPG, JPEG)",
+        btnRun: "🚀 Запустить анализ планировки",
+        btnRunning: "⏳ Выполняется анализ...",
+        btnDone: "✅ Анализ для этого чертежа выполнен",
+        step2: "2. Экспертное заключение ИИ",
+        noFile: "Загрузите изображение планировки слева, чтобы начать аудит.",
+        analyzing: "ИИ анализирует планировку...",
+        dlTxt: "📥 Скачать (.txt)",
+        dlMd: "📄 Скачать (.md)",
+        chatTitle: "ИИ-ассистент архитектора",
+        chatCtxOff: "План пока не загружен — можно общаться в чате или прикрепить фото.",
+        chatCtxOn: "Контекст чертежа или отчёта доступен для диалога.",
+        clearChat: "🗑️ Очистить чат",
+        usePlan: "Прикреплять текущий чертёж к вопросу",
+        attachPhoto: "Прикрепить фото:",
+        quickLbl: "Быстрые вопросы:",
+        quick: ["Как исправить главные ошибки в моём плане?", "Минимальные ширины коридоров и дверей по нормам РК?", "Как зонировать 1-комнатную квартиру-студию?", "Требования к инсоляции жилых комнат?"],
+        chatPh: "Напишите вопрос ИИ-ассистенту...",
+        mSize: "Размер", mLight: "Свет", mContrast: "Контраст",
+        wLowRes: "Низкое разрешение (< 400 px).",
+        wDark: "Снимок темноват — лучше переснять при лучшем освещении.",
+        wBright: "Снимок засвечен.",
+        wContrast: "Низкий контраст линий.",
+        normsHead: "📐 Шпаргалка норм СНиП / ҚНжЕ / ҚР ЕЖ",
+        normsSub: "Базовые ориентиры для студентов 2 курса.",
+        thElem: "Элемент", thMin: "Рекомендуемый минимум",
+        normsRows: [["Прихожая", "1400–1500 мм"], ["Коридор", "1000–1200 мм"], ["Межкомнатная дверь", "800–900 мм"], ["Дверь санузла (наружу)", "600–700 мм"], ["Лестничный марш", "900–1000 мм"]]
+      },
+      kz: {
+        badge: "ARCHITECTURAL AI STUDIO • ҚНжЕ / ҚР ЕЖ",
+        title: "Сәулеттік жоспарлауларды зияткерлік экспресс-аудиттеу",
+        subtitle: "Эскиз немесе жоспар суретін жүктеңіз, аудит алыңыз және түзетулерді ЖИ-ассистентпен талқылаңыз.",
+        navTitle: "Платформа бөлімдері",
+        pages: ["🏛️ Жоспарлауға экспресс-аудит", "💬 Сәулетші ЖИ-ассистенті", "📐 ҚНжЕ / ҚР ЕЖ нормалар анықтамалығы"],
+        logout: "🚪 Шығу",
+        tabLogin: "🔑 Кіру",
+        tabReg: "📝 Тіркелу",
+        loginUser: "Логин",
+        loginPass: "Құпиясөз",
+        loginBtn: "Кіру",
+        regName: "Аты-жөні немесе топ",
+        regUser: "Логин",
+        regPass: "Құпиясөз",
+        regBtn: "Аккаунт құру",
+        guestBtn: "👤 Қонақ ретінде кіру (тіркелусіз)",
+        step1: "1. Сызбаның бастапқы деректері",
+        objLabel: "Нысан / бөлме түрі:",
+        objTypes: ["Пәтер / тұрғын бөлме", "Жеке тұрғын үй", "Қоғамдық / оқу кеңістігі", "Кеңсе / коммерциялық үй-жай"],
+        focusLabel: "Тексеру басымдығы:",
+        focusOptions: ["Кешенді аудит (эргономика + нормалар + аймақтау)", "Өту жолдары, есіктер және қозғалыс ыңғайлылығы", "Ылғалды аймақтар, асүй және инженерлік логика", "Жарық, инсоляция және функционалдық аймақтау"],
+        uploadLabel: "Жоспар немесе эскиз суретін таңдаңыз (PNG, JPG, JPEG)",
+        btnRun: "🚀 Жоспарлауды талдауды бастау",
+        btnRunning: "⏳ Талдау жүріп жатыр...",
+        btnDone: "✅ Бұл сызба бойынша талдау орындалды",
+        step2: "2. ЖИ сараптамалық қорытындысы",
+        noFile: "Бастау үшін сол жақтан жоспар суретін жүктеңіз.",
+        analyzing: "ЖИ жоспарлауды талдап жатыр...",
+        dlTxt: "📥 Жүктеу (.txt)",
+        dlMd: "📄 Жүктеу (.md)",
+        chatTitle: "Сәулетші ЖИ-ассистенті",
+        chatCtxOff: "Жоспар әлі жүктелмеген — еркін чатта сөйлесуге немесе фото тіркеуге болады.",
+        chatCtxOn: "Сызба немесе есеп мәтіні диалогқа қосылған.",
+        clearChat: "🗑️ Тарихты тазалау",
+        usePlan: "Ағымдағы сызбаны сұраққа тіркеу",
+        attachPhoto: "Фото тіркеу:",
+        quickLbl: "Жылдам сұрақтар:",
+        quick: ["Жоспарымдағы негізгі қателерді қалай түзетуге болады?", "ҚР нормасы бойынша дәліз бен есіктің ең аз ені қандай?", "1 бөлмелі пәтер-студияны қалай аймақтау керек?", "Тұрғын бөлмелердің инсоляция талаптары қандай?"],
+        chatPh: "ЖИ-ассистентке сұрақ жазыңыз...",
+        mSize: "Өлшем", mLight: "Жарық", mContrast: "Контраст",
+        wLowRes: "Ажыратымдылық төмен (< 400 px).",
+        wDark: "Сурет күңгірттеу — жарық жерде қайта түсіріңіз.",
+        wBright: "Сурет тым жарық.",
+        wContrast: "Контраст төмен.",
+        normsHead: "📐 ҚНжЕ / ҚР ЕЖ нормалар анықтамалығы",
+        normsSub: "2-курс студенттеріне арналған негізгі өлшемдер.",
+        thElem: "Элемент", thMin: "Ұсынылатын минимум",
+        normsRows: [["Кіреберіс", "1400–1500 мм"], ["Дәліз", "1000–1200 мм"], ["Бөлме есігі", "800–900 мм"], ["Санузел есігі (сыртқа)", "600–700 мм"], ["Баспалдақ маршы", "900–1000 мм"]]
+      }
+    };
+
+    const state = {
+      lang: "ru",
+      page: 0,
+      user: null,
+      users: {
+        student: { name: "Студент Архитектуры (2 курс)", role: "Студент KazGASA", pass: "arch2026" },
+        architech: { name: "Команда ArchiTech", role: "Разработчик / АЖиОЗ 25-14", pass: "admin2026" }
+      },
+      planHash: null,
+      planMeta: null,
+      planBlob: null,
+      auditCache: {},
+      lastReport: "",
+      lastTimestamp: "",
+      chatHistory: [],
+      chatImgBlob: null,
+      busy: false
+    };
+
+    function setLang(l) {
+      state.lang = l;
+      document.getElementById("langRu").classList.toggle("active", l === "ru");
+      document.getElementById("langKz").classList.toggle("active", l === "kz");
+      renderTexts();
+    }
+
+    function setPage(p) {
+      state.page = p;
+      [0, 1, 2].forEach(i => {
+        document.getElementById("nav" + i).classList.toggle("active", i === p);
+        document.getElementById("page" + i).classList.toggle("hidden", i !== p);
+      });
+      if (p === 1) updateChatContextNote();
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById("loginPanel").classList.toggle("hidden", tab !== "login");
+      document.getElementById("regPanel").classList.toggle("hidden", tab !== "reg");
+      document.getElementById("authMsg").innerHTML = "";
+    }
+
+    function finishAuth(uObj) {
+      state.user = uObj;
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("sideAuthed").classList.remove("hidden");
+      document.getElementById("sideUserName").textContent = uObj.name;
+      document.getElementById("sideUserRole").textContent = uObj.role;
+      setPage(state.page);
+    }
+
+    function doLogin() {
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value;
+      const found = state.users[u];
+      if (found && found.pass === p) finishAuth({ name: found.name, role: found.role });
+      else document.getElementById("authMsg").innerHTML = `<div class="alert alert-err">Неверный логин или пароль. Демо: <code>student</code> / <code>arch2026</code></div>`;
+    }
+
+    function doRegister() {
+      const name = document.getElementById("regName").value.trim();
+      const u = document.getElementById("regUser").value.trim().toLowerCase();
+      const p = document.getElementById("regPass").value;
+      if (!name || !u || !p) {
+        document.getElementById("authMsg").innerHTML = `<div class="alert alert-warn">Заполните все поля.</div>`;
+        return;
+      }
+      state.users[u] = { name, role: "Пользователь", pass: p };
+      finishAuth({ name, role: "Пользователь" });
+    }
+
+    function loginGuest() { finishAuth({ name: "Гость / Қонақ", role: "Гость" }); }
+
+    function logout() {
+      state.user = null;
+      document.getElementById("sideAuthed").classList.add("hidden");
+      [0, 1, 2].forEach(i => document.getElementById("page" + i).classList.add("hidden"));
+      document.getElementById("authSection").classList.remove("hidden");
+    }
+
+    function fillSelect(el, items, prevIdx = 0) {
+      const idx = Math.min(prevIdx, items.length - 1);
+      el.innerHTML = items.map((x, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${x}</option>`).join("");
+    }
+
+    function renderTexts() {
+      const t = I18N[state.lang];
+      document.getElementById("heroBadge").textContent = t.badge;
+      document.getElementById("heroTitle").textContent = t.title;
+      document.getElementById("heroSubtitle").textContent = t.subtitle;
+      document.getElementById("navTitle").textContent = t.navTitle;
+      document.getElementById("nav0").textContent = t.pages[0];
+      document.getElementById("nav1").textContent = t.pages[1];
+      document.getElementById("nav2").textContent = t.pages[2];
+      document.getElementById("logoutBtn").textContent = t.logout;
+      document.getElementById("tabLoginBtn").textContent = t.tabLogin;
+      document.getElementById("tabRegBtn").textContent = t.tabReg;
+      document.getElementById("loginUserLbl").textContent = t.loginUser;
+      document.getElementById("loginPassLbl").textContent = t.loginPass;
+      document.getElementById("loginSubmitBtn").textContent = t.loginBtn;
+      document.getElementById("regNameLbl").textContent = t.regName;
+      document.getElementById("regUserLbl").textContent = t.regUser;
+      document.getElementById("regPassLbl").textContent = t.regPass;
+      document.getElementById("regSubmitBtn").textContent = t.regBtn;
+      document.getElementById("guestBtn").textContent = t.guestBtn;
+      document.getElementById("step1Title").textContent = t.step1;
+      document.getElementById("objLabel").textContent = t.objLabel;
+      document.getElementById("focusLabel").textContent = t.focusLabel;
+      document.getElementById("uploadLabel").textContent = t.uploadLabel;
+      document.getElementById("step2Title").textContent = t.step2;
+      document.getElementById("auditEmpty").textContent = t.noFile;
+      document.getElementById("dlTxtBtn").textContent = t.dlTxt;
+      document.getElementById("dlMdBtn").textContent = t.dlMd;
+
+      const objSel = document.getElementById("objSelect");
+      const focSel = document.getElementById("focusSelect");
+      fillSelect(objSel, t.objTypes, Number(objSel.value || 0));
+      fillSelect(focSel, t.focusOptions, Number(focSel.value || 0));
+
+      document.getElementById("chatCardTitle").textContent = t.chatTitle;
+      document.getElementById("clearChatBtn").textContent = t.clearChat;
+      document.getElementById("usePlanLbl").textContent = t.usePlan;
+      document.getElementById("attachChatLbl").textContent = t.attachPhoto;
+      document.getElementById("quickLbl").textContent = t.quickLbl;
+      document.getElementById("chatInput").placeholder = t.chatPh;
+
+      document.getElementById("quickGrid").innerHTML = t.quick
+        .map(q => `<button type="button" class="btn quick-btn" onclick="useQuickPrompt(${JSON.stringify(q)})">${q}</button>`)
+        .join("");
+
+      document.getElementById("normsCard").innerHTML = `
+        <h2 style="margin-bottom:4px;">${t.normsHead}</h2>
+        <p style="color:#64748b; margin:0 0 16px; font-size:14px;">${t.normsSub}</p>
+        <table>
+          <thead><tr><th>${t.thElem}</th><th>${t.thMin}</th></tr></thead>
+          <tbody>${t.normsRows.map(([a, b]) => `<tr><td>${a}</td><td><strong>${b}</strong></td></tr>`).join("")}</tbody>
+        </table>
+      `;
+
+      renderPlanMetrics();
+      updateChatContextNote();
+      syncAuditButton();
+    }
+
+    function compressFile(file, maxSide = 768) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const origW = img.naturalWidth;
+            const origH = img.naturalHeight;
+            let w = origW, h = origH;
+            if (Math.max(w, h) > maxSide) {
+              if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+              else { w = Math.round((w * maxSide) / h); h = maxSide; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const sample = ctx.getImageData(0, 0, w, h).data;
+            let sum = 0, sumSq = 0, count = 0;
+            for (let i = 0; i < sample.length; i += 16) {
+              const lum = 0.299 * sample[i] + 0.587 * sample[i + 1] + 0.114 * sample[i + 2];
+              sum += lum; sumSq += lum * lum; count++;
+            }
+            const brightness = Math.round((sum / count) * 10) / 10;
+            const contrast = Math.round(Math.sqrt(Math.max(0, (sumSq / count) - Math.pow(sum / count, 2))) * 10) / 10;
+
+            const warnings = [];
+            if (Math.min(origW, origH) < 400) warnings.push("lowRes");
+            if (brightness < 65) warnings.push("dark");
+            else if (brightness > 242 && contrast < 25) warnings.push("bright");
+            if (contrast < 22) warnings.push("contrast");
+
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            canvas.toBlob(blob => {
+              resolve({ dataUrl, blob, meta: { width: origW, height: origH, brightness, contrast, warnings } });
+            }, "image/jpeg", 0.85);
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPlanMetrics() {
+      const mEl = document.getElementById("planMetrics");
+      const wEl = document.getElementById("planWarnings");
+      if (!state.planMeta) { mEl.classList.add("hidden"); wEl.innerHTML = ""; return; }
+      const t = I18N[state.lang], q = state.planMeta;
+      mEl.classList.remove("hidden");
+      mEl.innerHTML = `
+        <div class="metric"><div class="k">${t.mSize}</div><div class="v">${q.width}×${q.height}</div></div>
+        <div class="metric"><div class="k">${t.mLight}</div><div class="v">${q.brightness}/255</div></div>
+        <div class="metric"><div class="k">${t.mContrast}</div><div class="v">${q.contrast}</div></div>
+      `;
+      const map = { lowRes: t.wLowRes, dark: t.wDark, bright: t.wBright, contrast: t.wContrast };
+      wEl.innerHTML = q.warnings.map(code => `<div class="alert alert-warn">${map[code]}</div>`).join("");
+    }
+
+    async function handlePlanFile(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const res = await compressFile(file, 768);
+      state.planHash = `${file.name}_${file.size}_${res.meta.width}x${res.meta.height}`;
+      state.planMeta = res.meta;
+      state.planBlob = res.blob;
+      const prev = document.getElementById("planPreview");
+      prev.src = res.dataUrl;
+      prev.classList.remove("hidden");
+      renderPlanMetrics();
+      updateChatContextNote();
+      syncAuditButton();
+    }
+
+    async function handleChatFile(ev) {
+      const file = ev.target.files?.[0];
+      const box = document.getElementById("chatAttachPreview");
+      if (!file) { state.chatImgBlob = null; box.innerHTML = ""; return; }
+      const res = await compressFile(file, 768);
+      state.chatImgBlob = res.blob;
+      box.innerHTML = `<img src="${res.dataUrl}" style="max-height:140px; border-radius:8px; border:1px solid #e2e8f0;" />`;
+      updateChatContextNote();
+    }
+
+    function getAuditKey() {
+      if (!state.planHash) return null;
+      return `${state.planHash}_${document.getElementById("objSelect").value}_${document.getElementById("focusSelect").value}_${state.lang}`;
+    }
+
+    function syncAuditButton() {
+      const t = I18N[state.lang], btn = document.getElementById("auditBtn"), key = getAuditKey();
+      const done = key && Boolean(state.auditCache[key]);
+      if (done) {
+        state.lastReport = state.auditCache[key].text;
+        state.lastTimestamp = state.auditCache[key].ts;
+        showAuditReport(state.lastReport);
+      }
+      btn.disabled = state.busy || !state.planBlob || done;
+      if (state.busy) btn.textContent = t.btnRunning;
+      else if (done) btn.textContent = t.btnDone;
+      else btn.textContent = t.btnRun;
+    }
+
+    function showAuditReport(text) {
+      document.getElementById("auditEmpty").classList.add("hidden");
+      document.getElementById("auditResultWrap").classList.remove("hidden");
+      document.getElementById("auditReportText").textContent = text;
+    }
+
+    async function runAudit() {
+      const t = I18N[state.lang], key = getAuditKey();
+      if (!state.planBlob || !key || state.busy) return;
+      state.busy = true;
+      syncAuditButton();
+      document.getElementById("auditStatus").innerHTML = `<div class="alert alert-info">${t.analyzing}</div>`;
+
+      const fd = new FormData();
+      fd.append("image", state.planBlob, "plan.jpg");
+      fd.append("object_type", t.objTypes[Number(document.getElementById("objSelect").value || 0)]);
+      fd.append("focus_area", t.focusOptions[Number(document.getElementById("focusSelect").value || 0)]);
+      fd.append("lang", state.lang);
+
+      try {
+        const resp = await fetch("/api/audit", { method: "POST", body: fd });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        const ts = new Date().toLocaleString();
+        state.auditCache[key] = { text: data.report, ts };
+        state.lastReport = data.report;
+        state.lastTimestamp = ts;
+        document.getElementById("auditStatus").innerHTML = "";
+        showAuditReport(data.report);
+      } catch (e) {
+        document.getElementById("auditStatus").innerHTML = `<div class="alert alert-err">${escapeHtml(e.message)}</div>`;
+      } finally {
+        state.busy = false;
+        syncAuditButton();
+      }
+    }
+
+    function downloadReport(ext) {
+      if (!state.lastReport) return;
+      const content = ext === "md"
+        ? `# Architectural AI Audit — Отчёт\n- **Пользователь:** ${state.user?.name || ""}\n- **Дата:** ${state.lastTimestamp}\n\n---\n\n${state.lastReport}`
+        : state.lastReport;
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `report.${ext}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function updateChatContextNote() {
+      const t = I18N[state.lang];
+      document.getElementById("chatContextNote").textContent =
+        Boolean(state.lastReport || state.planBlob || state.chatImgBlob) ? t.chatCtxOn : t.chatCtxOff;
+    }
+
+    function useQuickPrompt(q) {
+      document.getElementById("chatInput").value = q;
+      sendChat(new Event("submit"));
+    }
+
+    function clearChat() {
+      state.chatHistory = [];
+      document.getElementById("chatList").innerHTML = "";
+      document.getElementById("chatError").innerHTML = "";
+    }
+
+    function renderChat() {
+      document.getElementById("chatList").innerHTML = state.chatHistory
+        .map(m => `<div class="msg ${m.role}"><div class="msg-head">${m.role === "user" ? "🧑‍🎓 Пользователь" : "🏛️ Ассистент"}</div><div class="msg-body">${escapeHtml(m.text)}</div></div>`)
+        .join("");
+    }
+
+    async function sendChat(ev) {
+      ev.preventDefault();
+      if (state.busy) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      document.getElementById("chatError").innerHTML = "";
+      const prevHist = state.chatHistory.slice(-4).map(x => `${x.role}: ${x.text.slice(0, 250)}`).join("\n");
+      state.chatHistory.push({ role: "user", text });
+      renderChat();
+
+      const fd = new FormData();
+      fd.append("message", text);
+      fd.append("lang", state.lang);
+      fd.append("history_text", prevHist);
+      fd.append("audit_context", state.lastReport || "");
+
+      if (state.chatImgBlob) fd.append("image", state.chatImgBlob, "chat.jpg");
+      else if (document.getElementById("usePlanInChat").checked && state.planBlob) fd.append("image", state.planBlob, "plan.jpg");
+
+      state.busy = true;
+      document.getElementById("sendChatBtn").disabled = true;
+      try {
+        const resp = await fetch("/api/chat", { method: "POST", body: fd });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        state.chatHistory.push({ role: "assistant", text: data.answer });
+        renderChat();
+      } catch (e) {
+        document.getElementById("chatError").innerHTML = `<div class="alert alert-err">${escapeHtml(e.message)}</div>`;
+      } finally {
+        state.busy = false;
+        document.getElementById("sendChatBtn").disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    renderTexts();
+  </script>
+</body>
+</html>
